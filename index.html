@@ -1,0 +1,883 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Daily Metrics Alerts — Setup Guide</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #f5f6f8;
+      color: #1a1a2e;
+      line-height: 1.65;
+    }
+
+    header {
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+      color: #fff;
+      padding: 48px 40px 40px;
+    }
+    header h1 { font-size: 2rem; font-weight: 700; margin-bottom: 8px; }
+    header p  { color: #a0aec0; font-size: 1rem; max-width: 600px; }
+
+    nav {
+      background: #fff;
+      border-bottom: 1px solid #e2e8f0;
+      padding: 0 40px;
+      display: flex;
+      gap: 0;
+    }
+    nav a {
+      display: inline-block;
+      padding: 16px 20px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: #718096;
+      text-decoration: none;
+      border-bottom: 3px solid transparent;
+      transition: color 0.2s, border-color 0.2s;
+    }
+    nav a:hover { color: #4a5568; }
+    nav a.active { color: #4f46e5; border-bottom-color: #4f46e5; }
+
+    main { max-width: 900px; margin: 40px auto; padding: 0 24px 80px; }
+
+    section { display: none; }
+    section.active { display: block; }
+
+    h2 {
+      font-size: 1.5rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+      color: #1a1a2e;
+    }
+    .section-desc {
+      color: #718096;
+      margin-bottom: 32px;
+      font-size: 0.95rem;
+    }
+
+    /* Steps */
+    .steps { display: flex; flex-direction: column; gap: 24px; }
+
+    .step {
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    .step-header {
+      display: flex;
+      align-items: flex-start;
+      gap: 16px;
+      padding: 20px 24px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .step-header:hover { background: #f7f8fa; }
+    .step-num {
+      flex-shrink: 0;
+      width: 32px; height: 32px;
+      border-radius: 50%;
+      background: #4f46e5;
+      color: #fff;
+      font-weight: 700;
+      font-size: 0.85rem;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .step-title-wrap { flex: 1; }
+    .step-title { font-weight: 600; font-size: 1rem; margin-bottom: 2px; }
+    .step-subtitle { font-size: 0.82rem; color: #718096; }
+    .step-chevron {
+      flex-shrink: 0;
+      font-size: 0.8rem;
+      color: #a0aec0;
+      margin-top: 6px;
+      transition: transform 0.2s;
+    }
+    .step.open .step-chevron { transform: rotate(180deg); }
+
+    .step-body {
+      display: none;
+      border-top: 1px solid #e2e8f0;
+      padding: 20px 24px 24px;
+    }
+    .step.open .step-body { display: block; }
+
+    .step-body p { margin-bottom: 12px; font-size: 0.92rem; }
+    .step-body ul, .step-body ol {
+      padding-left: 20px;
+      margin-bottom: 12px;
+      font-size: 0.92rem;
+    }
+    .step-body li { margin-bottom: 6px; }
+
+    /* Code blocks */
+    pre {
+      background: #1a1a2e;
+      color: #e2e8f0;
+      border-radius: 8px;
+      padding: 16px 18px;
+      font-size: 0.82rem;
+      font-family: "SF Mono", "Fira Code", monospace;
+      overflow-x: auto;
+      margin: 12px 0;
+      line-height: 1.6;
+    }
+    code {
+      background: #edf2ff;
+      color: #4f46e5;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 0.82rem;
+      font-family: "SF Mono", "Fira Code", monospace;
+    }
+    pre code { background: none; color: inherit; padding: 0; font-size: inherit; }
+
+    /* Comment color in code blocks */
+    .cm { color: #68d391; }   /* green — comments */
+    .kw { color: #f6ad55; }   /* orange — keys */
+    .vl { color: #90cdf4; }   /* blue — values */
+    .sc { color: #fc8181; }   /* red — secrets */
+
+    /* Callout boxes */
+    .callout {
+      border-radius: 8px;
+      padding: 14px 16px;
+      margin: 14px 0;
+      font-size: 0.88rem;
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+    }
+    .callout-icon { flex-shrink: 0; font-size: 1rem; line-height: 1.4; }
+    .callout.info  { background: #ebf4ff; border-left: 4px solid #4299e1; }
+    .callout.warn  { background: #fffff0; border-left: 4px solid #ecc94b; }
+    .callout.tip   { background: #f0fff4; border-left: 4px solid #48bb78; }
+
+    /* Secrets table */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 14px 0;
+      font-size: 0.85rem;
+    }
+    th {
+      text-align: left;
+      padding: 10px 12px;
+      background: #f7f8fa;
+      border: 1px solid #e2e8f0;
+      font-weight: 600;
+      color: #4a5568;
+    }
+    td {
+      padding: 10px 12px;
+      border: 1px solid #e2e8f0;
+      vertical-align: top;
+    }
+    tr:hover td { background: #fafbfc; }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 99px;
+      font-size: 0.72rem;
+      font-weight: 600;
+    }
+    .badge.shared  { background: #ebf4ff; color: #2b6cb0; }
+    .badge.per-bot { background: #f0fff4; color: #276749; }
+    .badge.optional { background: #faf5ff; color: #6b46c1; }
+
+    /* Overview cards */
+    .cards {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      margin-bottom: 32px;
+    }
+    .card {
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 24px;
+    }
+    .card-icon { font-size: 1.8rem; margin-bottom: 12px; }
+    .card h3  { font-size: 1rem; font-weight: 700; margin-bottom: 6px; }
+    .card p   { font-size: 0.85rem; color: #718096; }
+    .card ul  { font-size: 0.85rem; color: #4a5568; padding-left: 18px; margin-top: 8px; }
+    .card li  { margin-bottom: 4px; }
+
+    @media (max-width: 620px) {
+      .cards { grid-template-columns: 1fr; }
+      nav { overflow-x: auto; }
+      header { padding: 32px 20px; }
+      main { padding: 0 16px 60px; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Daily Metrics Alerts — Setup Guide</h1>
+  <p>Step-by-step instructions for adding a new customer to the hourly metrics check and/or the weekly utilization report.</p>
+</header>
+
+<nav>
+  <a href="#" class="active" onclick="showTab('overview', this)">Overview</a>
+  <a href="#" onclick="showTab('quickstart', this)">Add a Customer</a>
+  <a href="#" onclick="showTab('hourly', this)">Manual Reference — Hourly</a>
+  <a href="#" onclick="showTab('utilization', this)">Manual Reference — Utilization</a>
+</nav>
+
+<main>
+
+  <!-- ===== OVERVIEW ===== -->
+  <section id="tab-overview" class="active">
+    <h2>What does this repo do?</h2>
+    <p class="section-desc">The <strong>AdaSupport/daily-metrics-alerts</strong> repo runs two automated pipelines for monitoring customer bots.</p>
+
+    <div class="cards">
+      <div class="card">
+        <div class="card-icon">⏱️</div>
+        <h3>Hourly Metrics Check</h3>
+        <p>Runs every hour and posts a Slack alert when a bot's metrics drop below configured thresholds.</p>
+        <ul>
+          <li>Containment rate</li>
+          <li>Abandonment rate</li>
+          <li>CSAT</li>
+          <li>Conversation volume spikes/drops</li>
+          <li>Claude AI summary (always on)</li>
+        </ul>
+      </div>
+      <div class="card">
+        <div class="card-icon">📊</div>
+        <h3>Weekly Utilization Report</h3>
+        <p>Runs every Monday at 9 AM UTC and posts a contract utilization summary to Slack.</p>
+        <ul>
+          <li>Conversations used vs. contracted</li>
+          <li>Daily run rate &amp; projection</li>
+          <li>Per-bot breakdown</li>
+          <li>One-time threshold alerts (70%, 85%, 95%)</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="callout info">
+      <span class="callout-icon">ℹ️</span>
+      <div>Use the <strong>Add a Customer</strong> tab to set up a new client using the setup script — it handles all file edits automatically. The Manual Reference tabs are for advanced use only.</div>
+    </div>
+
+    <h2 style="margin-top:32px;">Repo structure</h2>
+    <p class="section-desc">Key files you'll be editing.</p>
+    <table>
+      <tr><th>File</th><th>Purpose</th></tr>
+      <tr><td><code>.github/workflows/hourly-metrics-check.yml</code></td><td>Hourly alert workflow — add a step here for each new bot</td></tr>
+      <tr><td><code>.github/workflows/daily-utilization.yml</code></td><td>Weekly utilization workflow — add a step here for each new client</td></tr>
+      <tr><td><code>alert_on_metrics.py</code></td><td>Core per-bot alerting script — no changes needed</td></tr>
+      <tr><td><code>utilization_tracker.py</code></td><td>Contract utilization script — no changes needed</td></tr>
+      <tr><td><code>clients/&lt;client&gt;.yml</code></td><td>Client config file (required for utilization report only)</td></tr>
+    </table>
+  </section>
+
+  <!-- ===== QUICK START ===== -->
+  <section id="tab-quickstart">
+    <h2>Add a Customer</h2>
+    <p class="section-desc">The setup script handles all file edits automatically. You just answer a few prompts, then add secrets in GitHub.</p>
+
+    <div class="steps">
+
+      <!-- Step 1 -->
+      <div class="step open">
+        <div class="step-header" onclick="toggleStep(this)">
+          <div class="step-num">1</div>
+          <div class="step-title-wrap">
+            <div class="step-title">Clone the repo and set up Python locally</div>
+            <div class="step-subtitle">The script runs on your machine — not in Claude or GitHub</div>
+          </div>
+          <div class="step-chevron">▼</div>
+        </div>
+        <div class="step-body">
+          <p>If you haven't cloned the repo yet:</p>
+          <pre>git clone https://github.com/AdaSupport/daily-metrics-alerts.git
+cd daily-metrics-alerts</pre>
+          <p>If you already have it, pull the latest first:</p>
+          <pre>git pull origin main</pre>
+          <p>Make sure Python 3.10+ is installed:</p>
+          <pre>python3 --version</pre>
+          <div class="callout info">
+            <span class="callout-icon">ℹ️</span>
+            <div>The script only uses Python standard library — no <code>pip install</code> needed.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 2 -->
+      <div class="step">
+        <div class="step-header" onclick="toggleStep(this)">
+          <div class="step-num">2</div>
+          <div class="step-title-wrap">
+            <div class="step-title">Gather the customer's details before running</div>
+            <div class="step-subtitle">Have these ready — the script will prompt you for them</div>
+          </div>
+          <div class="step-chevron">▼</div>
+        </div>
+        <div class="step-body">
+          <table>
+            <tr><th>Item</th><th>Where to find it</th><th>Used for</th></tr>
+            <tr><td>Ada API key</td><td>Ada admin → Settings → Integrations → API</td><td>Hourly + Utilization</td></tr>
+            <tr><td>Ada subdomain</td><td>Prefix of the bot URL e.g. <code>acme</code> from <code>acme.ada.support</code></td><td>Hourly + Utilization</td></tr>
+            <tr><td>Slack webhook URL</td><td>Slack app management → Incoming Webhooks → Add new</td><td>Hourly only</td></tr>
+            <tr><td>Slack channel ID (alerts)</td><td>Right-click channel → Copy link → ID at end (starts with C)</td><td>Hourly only</td></tr>
+            <tr><td>Slack channel ID (utilization)</td><td>Same as above — separate channel recommended</td><td>Utilization only</td></tr>
+            <tr><td>Contract volume &amp; dates</td><td>Customer contract or Salesforce</td><td>Utilization only</td></tr>
+            <tr><td>EU cluster?</td><td>Bot URL contains <code>.eu.ada.support</code></td><td>Both</td></tr>
+          </table>
+          <div class="callout tip">
+            <span class="callout-icon">💡</span>
+            <div>Choose a short <strong>secrets prefix</strong> in UPPER_SNAKE_CASE (e.g. <code>ACME</code>). The script uses it to name all the secrets — keep it consistent.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 3 -->
+      <div class="step">
+        <div class="step-header" onclick="toggleStep(this)">
+          <div class="step-num">3</div>
+          <div class="step-title-wrap">
+            <div class="step-title">Run the setup script</div>
+            <div class="step-subtitle">From the root of the cloned repo</div>
+          </div>
+          <div class="step-chevron">▼</div>
+        </div>
+        <div class="step-body">
+          <pre>python3 scripts/add_client.py</pre>
+          <p>The script will ask:</p>
+          <table>
+            <tr><th>Prompt</th><th>Example answer</th><th>Notes</th></tr>
+            <tr><td>Customer display name</td><td><code>Acme Corp</code></td><td>Used in Slack messages</td></tr>
+            <tr><td>Trigger key</td><td><code>acme</code> or <code>acme-gr</code></td><td>Used in the workflow dropdown to run a single client</td></tr>
+            <tr><td>Secrets prefix</td><td><code>ACME</code></td><td>Prefix for all GitHub secret names</td></tr>
+            <tr><td>Set up hourly metrics check?</td><td><code>Y</code></td><td>Press Enter to accept default</td></tr>
+            <tr><td>Set up utilization report?</td><td><code>Y</code></td><td>Press Enter to accept default</td></tr>
+            <tr><td>EU cluster?</td><td><code>n</code></td><td>Only needed for EU-hosted bots</td></tr>
+            <tr><td>Metric thresholds</td><td>Press Enter</td><td>Defaults to 5% for all — adjust if agreed otherwise</td></tr>
+            <tr><td>Contract volume &amp; dates</td><td><code>500000</code>, <code>2025-06-01</code></td><td>Utilization only</td></tr>
+            <tr><td>Bot ID &amp; name</td><td><code>acme-main</code>, <code>Acme Main</code></td><td>Utilization only — add multiple bots if needed</td></tr>
+          </table>
+          <p>When it finishes, it will print a checklist of secrets to add in the next step.</p>
+          <div class="callout tip">
+            <span class="callout-icon">💡</span>
+            <div>The script edits the workflow files and creates <code>clients/&lt;client&gt;.yml</code> automatically. You don't need to touch any YAML files yourself.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 4 -->
+      <div class="step">
+        <div class="step-header" onclick="toggleStep(this)">
+          <div class="step-num">4</div>
+          <div class="step-title-wrap">
+            <div class="step-title">Commit and push the changes</div>
+            <div class="step-subtitle">The script edits files but does not commit</div>
+          </div>
+          <div class="step-chevron">▼</div>
+        </div>
+        <div class="step-body">
+          <pre>git add .
+git commit -m "feat: add &lt;client&gt; to metrics alerts"
+git push origin main</pre>
+          <p>You can review what changed before committing:</p>
+          <pre>git diff</pre>
+        </div>
+      </div>
+
+      <!-- Step 5 -->
+      <div class="step">
+        <div class="step-header" onclick="toggleStep(this)">
+          <div class="step-num">5</div>
+          <div class="step-title-wrap">
+            <div class="step-title">Add secrets in GitHub</div>
+            <div class="step-subtitle">Settings → Secrets and variables → Actions → New repository secret</div>
+          </div>
+          <div class="step-chevron">▼</div>
+        </div>
+        <div class="step-body">
+          <p>The script printed an exact checklist of secrets to add. Go to the repo on GitHub and add each one.</p>
+          <p>For a typical single-bot client these will be:</p>
+          <table>
+            <tr><th>Secret name</th><th>Value</th><th>Type</th></tr>
+            <tr><td><code>ACME_API_KEY</code></td><td>Ada API key</td><td><span class="badge per-bot">per-client</span></td></tr>
+            <tr><td><code>ACME_SUBDOMAIN</code></td><td>Ada bot subdomain</td><td><span class="badge per-bot">per-client</span></td></tr>
+            <tr><td><code>ACME_WEBHOOK_URL</code></td><td>Slack incoming webhook URL</td><td><span class="badge per-bot">hourly only</span></td></tr>
+            <tr><td><code>ACME_SLACK_CHANNEL_ID</code></td><td>Slack channel ID for hourly alerts</td><td><span class="badge per-bot">hourly only</span></td></tr>
+            <tr><td><code>ACME_UTILIZATION_SLACK_CHANNEL_ID</code></td><td>Slack channel ID for weekly report</td><td><span class="badge per-bot">utilization only</span></td></tr>
+            <tr><td><code>SLACK_BOT_TOKEN</code></td><td>—</td><td><span class="badge shared">shared — already set</span></td></tr>
+            <tr><td><code>ANTHROPIC_API_KEY</code></td><td>—</td><td><span class="badge shared">shared — already set</span></td></tr>
+          </table>
+          <div class="callout warn">
+            <span class="callout-icon">⚠️</span>
+            <div><code>SLACK_BOT_TOKEN</code> and <code>ANTHROPIC_API_KEY</code> are shared across all clients — do <strong>not</strong> overwrite them.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 6 -->
+      <div class="step">
+        <div class="step-header" onclick="toggleStep(this)">
+          <div class="step-num">6</div>
+          <div class="step-title-wrap">
+            <div class="step-title">Test with a manual workflow run</div>
+            <div class="step-subtitle">GitHub Actions → Run workflow → select your client</div>
+          </div>
+          <div class="step-chevron">▼</div>
+        </div>
+        <div class="step-body">
+          <p><strong>Hourly metrics check:</strong></p>
+          <ol>
+            <li>Go to <strong>Actions → Hourly Metrics Check → Run workflow</strong></li>
+            <li>Select your client from the dropdown, click <strong>Run workflow</strong></li>
+            <li>A Slack summary should appear in the alert channel within ~1 minute</li>
+          </ol>
+          <p style="margin-top:14px;"><strong>Utilization report:</strong></p>
+          <ol>
+            <li>Go to <strong>Actions → Daily Utilization Report → Run workflow</strong></li>
+            <li>Select your client, click <strong>Run workflow</strong></li>
+            <li>May take a few minutes — it fetches all conversations since the contract start date</li>
+            <li>Check the utilization Slack channel for the report</li>
+          </ol>
+          <div class="callout warn">
+            <span class="callout-icon">⚠️</span>
+            <div>If you see <code>WARNING: &lt;PREFIX&gt;_API_KEY not set, skipping</code> in the logs — the secret name in GitHub doesn't match the prefix used in the script. Double-check for typos (case-sensitive).</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ===== HOURLY ===== -->
+  <section id="tab-hourly">
+    <h2>Manual Reference — Hourly Metrics Check</h2>
+    <p class="section-desc">These are the steps the setup script performs automatically. Only use this tab if you need to make manual edits or understand what the script does under the hood.</p>
+    <div class="callout info" style="margin-bottom:24px;">
+      <span class="callout-icon">ℹ️</span>
+      <div>For normal onboarding, use the <strong>Add a Customer</strong> tab instead — the script handles all of this for you.</div>
+    </div>
+
+    <div class="steps">
+
+      <!-- Step 1 -->
+      <div class="step open">
+        <div class="step-header" onclick="toggleStep(this)">
+          <div class="step-num">1</div>
+          <div class="step-title-wrap">
+            <div class="step-title">Gather the bot's credentials</div>
+            <div class="step-subtitle">You'll need these before touching any files</div>
+          </div>
+          <div class="step-chevron">▼</div>
+        </div>
+        <div class="step-body">
+          <p>Get the following from the customer or from the Ada admin portal:</p>
+          <table>
+            <tr><th>Item</th><th>Where to find it</th></tr>
+            <tr><td>Ada API Key</td><td>Ada admin → Settings → Integrations → API</td></tr>
+            <tr><td>Ada Subdomain</td><td>The prefix of the bot URL, e.g. <code>acme</code> from <code>acme.ada.support</code></td></tr>
+            <tr><td>Slack webhook URL</td><td>Create an incoming webhook in the customer's Slack app</td></tr>
+            <tr><td>Slack channel ID</td><td>Right-click the channel in Slack → Copy link → the ID is at the end</td></tr>
+            <tr><td>Region (if EU)</td><td>EU bots use <code>eu</code> cluster — check with the customer or Ada team</td></tr>
+          </table>
+          <div class="callout tip">
+            <span class="callout-icon">💡</span>
+            <div>Choose a short, consistent <strong>prefix</strong> for this bot's secrets (e.g. <code>ACME</code>). You'll use it in every secret name and in the workflow step.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 2 -->
+      <div class="step">
+        <div class="step-header" onclick="toggleStep(this)">
+          <div class="step-num">2</div>
+          <div class="step-title-wrap">
+            <div class="step-title">Add GitHub repository secrets</div>
+            <div class="step-subtitle">Settings → Secrets and variables → Actions → New repository secret</div>
+          </div>
+          <div class="step-chevron">▼</div>
+        </div>
+        <div class="step-body">
+          <p>Add the following secrets. Replace <code>ACME</code> with your chosen prefix.</p>
+          <table>
+            <tr><th>Secret name</th><th>Value</th><th>Type</th></tr>
+            <tr><td><code>ACME_API_KEY</code></td><td>Ada API key</td><td><span class="badge per-bot">per-bot</span></td></tr>
+            <tr><td><code>ACME_SUBDOMAIN</code></td><td>Ada subdomain (e.g. <code>acme</code>)</td><td><span class="badge per-bot">per-bot</span></td></tr>
+            <tr><td><code>ACME_WEBHOOK_URL</code></td><td>Slack incoming webhook URL</td><td><span class="badge per-bot">per-bot</span></td></tr>
+            <tr><td><code>ACME_SLACK_CHANNEL_ID</code></td><td>Slack channel ID</td><td><span class="badge per-bot">per-bot</span></td></tr>
+            <tr><td><code>SLACK_BOT_TOKEN</code></td><td>Shared Slack bot token</td><td><span class="badge shared">shared — already set</span></td></tr>
+            <tr><td><code>ANTHROPIC_API_KEY</code></td><td>Claude API key</td><td><span class="badge shared">shared — already set</span></td></tr>
+          </table>
+          <div class="callout warn">
+            <span class="callout-icon">⚠️</span>
+            <div><code>SLACK_BOT_TOKEN</code> and <code>ANTHROPIC_API_KEY</code> are shared across all clients and should already exist. Do <strong>not</strong> overwrite them.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 3 -->
+      <div class="step">
+        <div class="step-header" onclick="toggleStep(this)">
+          <div class="step-num">3</div>
+          <div class="step-title-wrap">
+            <div class="step-title">Add the alert state file to the workflow cache</div>
+            <div class="step-subtitle">Prevents duplicate alerts via cooldown tracking</div>
+          </div>
+          <div class="step-chevron">▼</div>
+        </div>
+        <div class="step-body">
+          <p>Open <code>.github/workflows/hourly-metrics-check.yml</code> and find the <strong>two</strong> cache steps — "Restore alert state cache" and "Save alert state cache". Add your bot's state file to the <code>path</code> list in both:</p>
+          <pre><span class="cm">      # Find this block and add your line:</span>
+      - name: Restore alert state cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            alert_state_tilt.json
+            alert_state_super.json
+            alert_state_omio_gr.json
+            alert_state_iherb_product_suggest.json
+            <span class="vl">alert_state_acme.json</span>    <span class="cm"># ← add this</span>
+          key: alert-state-$&#123;&#123; github.run_id &#125;&#125;
+          restore-keys: |
+            alert-state-</pre>
+          <p>Do the same in the <strong>Save alert state cache</strong> step at the bottom of the file.</p>
+          <div class="callout info">
+            <span class="callout-icon">ℹ️</span>
+            <div>The state file name should match whatever you put in <code>ALERT_STATE_FILE</code> in the next step. Convention: <code>alert_state_&lt;id&gt;.json</code> using underscores.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 4 -->
+      <div class="step">
+        <div class="step-header" onclick="toggleStep(this)">
+          <div class="step-num">4</div>
+          <div class="step-title-wrap">
+            <div class="step-title">Add the workflow step for the new bot</div>
+            <div class="step-subtitle">The main alert step that runs alert_on_metrics.py</div>
+          </div>
+          <div class="step-chevron">▼</div>
+        </div>
+        <div class="step-body">
+          <p>Add a new step in <code>hourly-metrics-check.yml</code>, before the "Save alert state cache" step. Use the template below and fill in your values:</p>
+          <pre>      - name: Run metrics check (Acme)
+        if: github.event_name == 'schedule' || inputs.client == 'all' || inputs.client == '<span class="vl">acme</span>'
+        env:
+          ADA_API_KEY: $&#123;&#123; secrets.<span class="sc">ACME_API_KEY</span> &#125;&#125;
+          ADA_SUBDOMAIN: $&#123;&#123; secrets.<span class="sc">ACME_SUBDOMAIN</span> &#125;&#125;
+          <span class="cm"># ADA_REGION: "eu"       ← uncomment if EU cluster</span>
+          ALERT_WEBHOOK_URL: $&#123;&#123; secrets.<span class="sc">ACME_WEBHOOK_URL</span> &#125;&#125;
+          ALERT_STATE_FILE: "<span class="vl">alert_state_acme.json</span>"
+          <span class="cm"># Metric thresholds (adjust per customer agreement)</span>
+          CONTAINMENT_THRESHOLD_PCT: "5.0"
+          AR_THRESHOLD_PCT: "5.0"
+          CSAT_THRESHOLD_PCT: "5.0"
+          <span class="cm"># Claude AI Analysis — always include</span>
+          ANTHROPIC_API_KEY: $&#123;&#123; secrets.ANTHROPIC_API_KEY &#125;&#125;
+          ENABLE_CLAUDE_ANALYSIS: "true"
+          SLACK_BOT_TOKEN: $&#123;&#123; secrets.SLACK_BOT_TOKEN &#125;&#125;
+          SLACK_CHANNEL_ID: $&#123;&#123; secrets.<span class="sc">ACME_SLACK_CHANNEL_ID</span> &#125;&#125;
+          <span class="cm"># On manual trigger: always post and skip cooldown</span>
+          ALWAYS_POST_SUMMARY: $&#123;&#123; github.event_name == 'workflow_dispatch' &amp;&amp; 'true' || '' &#125;&#125;
+          ALERT_COOLDOWN_HOURS: $&#123;&#123; github.event_name == 'workflow_dispatch' &amp;&amp; '0' || '' &#125;&#125;
+        run: python alert_on_metrics.py</pre>
+
+          <div class="callout tip">
+            <span class="callout-icon">💡</span>
+            <div><strong>Common threshold customisations:</strong>
+              <ul style="margin-top:6px;">
+                <li>Add <code>CONTAINMENT_MIN_THRESHOLD: "90.0"</code> to alert only when containment drops below an absolute floor</li>
+                <li>Add <code>TOPIC_FILTER: "Topic Name"</code> to scope the check to a specific conversation topic</li>
+                <li>Add <code>VOLUME_DECREASE_THRESHOLD_PCT</code> / <code>VOLUME_INCREASE_THRESHOLD_PCT</code> for volume spike/drop alerts</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 5 -->
+      <div class="step">
+        <div class="step-header" onclick="toggleStep(this)">
+          <div class="step-num">5</div>
+          <div class="step-title-wrap">
+            <div class="step-title">Add the client to the workflow dropdown</div>
+            <div class="step-subtitle">Enables manual triggering for a single client</div>
+          </div>
+          <div class="step-chevron">▼</div>
+        </div>
+        <div class="step-body">
+          <p>At the top of <code>hourly-metrics-check.yml</code>, find the <code>workflow_dispatch</code> inputs section and add your client's trigger key to the <code>options</code> list:</p>
+          <pre>  workflow_dispatch:
+    inputs:
+      client:
+        description: 'Client to run (leave empty for all)'
+        required: false
+        type: choice
+        options:
+          - all
+          - tilt
+          - super
+          - omio-gr
+          - iherb-product-suggest
+          - checkr
+          <span class="vl">- acme</span>    <span class="cm"># ← add this (must match the value in step 4's `if` condition)</span></pre>
+        </div>
+      </div>
+
+      <!-- Step 6 -->
+      <div class="step">
+        <div class="step-header" onclick="toggleStep(this)">
+          <div class="step-num">6</div>
+          <div class="step-title-wrap">
+            <div class="step-title">Test with a manual workflow run</div>
+            <div class="step-subtitle">GitHub Actions → Hourly Metrics Check → Run workflow</div>
+          </div>
+          <div class="step-chevron">▼</div>
+        </div>
+        <div class="step-body">
+          <ol>
+            <li>Go to <strong>Actions → Hourly Metrics Check → Run workflow</strong></li>
+            <li>Select your client from the dropdown</li>
+            <li>Click <strong>Run workflow</strong></li>
+            <li>Watch the logs — you should see a Slack message posted even if all metrics are healthy (because <code>ALWAYS_POST_SUMMARY</code> is set for manual runs)</li>
+          </ol>
+          <div class="callout warn">
+            <span class="callout-icon">⚠️</span>
+            <div>If you see <code>WARNING: &lt;SECRET&gt; not set, skipping</code> — double-check the secret name in GitHub matches exactly what the workflow step references.</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ===== UTILIZATION ===== -->
+  <section id="tab-utilization">
+    <h2>Manual Reference — Weekly Utilization Report</h2>
+    <p class="section-desc">These are the steps the setup script performs automatically. Only use this tab if you need to make manual edits or understand what the script does under the hood.</p>
+    <div class="callout info" style="margin-bottom:24px;">
+      <span class="callout-icon">ℹ️</span>
+      <div>For normal onboarding, use the <strong>Add a Customer</strong> tab instead — the script handles all of this for you.</div>
+    </div>
+
+    <div class="steps">
+
+      <!-- Step 1 -->
+      <div class="step open">
+        <div class="step-header" onclick="toggleStep(this)">
+          <div class="step-num">1</div>
+          <div class="step-title-wrap">
+            <div class="step-title">Gather contract details</div>
+            <div class="step-subtitle">You'll need these to populate the client YAML</div>
+          </div>
+          <div class="step-chevron">▼</div>
+        </div>
+        <div class="step-body">
+          <table>
+            <tr><th>Item</th><th>Notes</th></tr>
+            <tr><td>Contract start date</td><td>Format: <code>YYYY-MM-DD</code></td></tr>
+            <tr><td>Contract end date</td><td>Optional — defaults to start + 365 days if omitted</td></tr>
+            <tr><td>Total / annual contracted volume</td><td>Number of conversations</td></tr>
+            <tr><td>Bot subdomain(s)</td><td>One per bot on the contract</td></tr>
+            <tr><td>Ada API key per bot</td><td>Used to pull conversation counts</td></tr>
+          </table>
+        </div>
+      </div>
+
+      <!-- Step 2 -->
+      <div class="step">
+        <div class="step-header" onclick="toggleStep(this)">
+          <div class="step-num">2</div>
+          <div class="step-title-wrap">
+            <div class="step-title">Create the client YAML config</div>
+            <div class="step-subtitle">clients/&lt;client&gt;.yml</div>
+          </div>
+          <div class="step-chevron">▼</div>
+        </div>
+        <div class="step-body">
+          <p>Create a new file at <code>clients/acme.yml</code>. Use one of the templates below depending on whether the subdomain is public or secret.</p>
+
+          <p><strong>Single bot — subdomain hardcoded (public):</strong></p>
+          <pre><span class="kw">name</span>: <span class="vl">Acme</span>
+
+<span class="kw">contract</span>:
+  <span class="kw">total_volume</span>: <span class="vl">500000</span>
+  <span class="kw">start_date</span>: <span class="vl">"2025-06-01"</span>
+  <span class="kw">end_date</span>: <span class="vl">"2026-06-01"</span>       <span class="cm"># optional</span>
+  <span class="kw">alert_at_pct</span>: <span class="vl">[70, 85, 95]</span>
+
+<span class="kw">bots</span>:
+  - <span class="kw">id</span>: <span class="vl">acme-main</span>
+    <span class="kw">name</span>: <span class="vl">"Acme Main"</span>
+    <span class="kw">subdomain</span>: <span class="vl">acme</span>              <span class="cm"># hardcoded — use this OR subdomain_env</span>
+    <span class="kw">secrets_prefix</span>: <span class="vl">ACME</span></pre>
+
+          <p><strong>Single bot — subdomain as a secret:</strong></p>
+          <pre><span class="kw">bots</span>:
+  - <span class="kw">id</span>: <span class="vl">acme-main</span>
+    <span class="kw">name</span>: <span class="vl">"Acme Main"</span>
+    <span class="kw">subdomain_env</span>: <span class="vl">ACME_SUBDOMAIN</span>  <span class="cm"># reads from env var instead</span>
+    <span class="kw">secrets_prefix</span>: <span class="vl">ACME</span></pre>
+
+          <p><strong>EU cluster bot:</strong></p>
+          <pre><span class="kw">bots</span>:
+  - <span class="kw">id</span>: <span class="vl">acme-eu</span>
+    <span class="kw">name</span>: <span class="vl">"Acme EU"</span>
+    <span class="kw">subdomain</span>: <span class="vl">acme-eu</span>
+    <span class="kw">region</span>: <span class="vl">eu</span>                    <span class="cm"># omit for default cluster</span>
+    <span class="kw">secrets_prefix</span>: <span class="vl">ACME_EU</span></pre>
+
+          <div class="callout info">
+            <span class="callout-icon">ℹ️</span>
+            <div>The <code>secrets_prefix</code> must <strong>exactly match</strong> the prefix used for GitHub secrets. The script will look for <code>&lt;secrets_prefix&gt;_API_KEY</code> at runtime.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 3 -->
+      <div class="step">
+        <div class="step-header" onclick="toggleStep(this)">
+          <div class="step-num">3</div>
+          <div class="step-title-wrap">
+            <div class="step-title">Add GitHub repository secrets</div>
+            <div class="step-subtitle">Settings → Secrets and variables → Actions</div>
+          </div>
+          <div class="step-chevron">▼</div>
+        </div>
+        <div class="step-body">
+          <table>
+            <tr><th>Secret name</th><th>Value</th><th>Type</th></tr>
+            <tr><td><code>ACME_API_KEY</code></td><td>Ada API key</td><td><span class="badge per-bot">per-bot</span></td></tr>
+            <tr><td><code>ACME_SUBDOMAIN</code></td><td>Ada subdomain (only if using <code>subdomain_env</code>)</td><td><span class="badge optional">if needed</span></td></tr>
+            <tr><td><code>ACME_UTILIZATION_SLACK_CHANNEL_ID</code></td><td>Slack channel ID for the report</td><td><span class="badge per-bot">per-client</span></td></tr>
+            <tr><td><code>SLACK_BOT_TOKEN</code></td><td>Shared Slack bot token</td><td><span class="badge shared">shared — already set</span></td></tr>
+          </table>
+          <div class="callout warn">
+            <span class="callout-icon">⚠️</span>
+            <div>The utilization channel (<code>ACME_UTILIZATION_SLACK_CHANNEL_ID</code>) should be a separate channel from the hourly alert channel — it's a different audience and cadence.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 4 -->
+      <div class="step">
+        <div class="step-header" onclick="toggleStep(this)">
+          <div class="step-num">4</div>
+          <div class="step-title-wrap">
+            <div class="step-title">Add the utilization state file to the workflow cache</div>
+            <div class="step-subtitle">Tracks which threshold alerts have already fired</div>
+          </div>
+          <div class="step-chevron">▼</div>
+        </div>
+        <div class="step-body">
+          <p>Open <code>.github/workflows/daily-utilization.yml</code>. Find the two cache steps and add your state file to both:</p>
+          <pre>          path: |
+            utilization_state_checkr.json
+            utilization_state_omio.json
+            utilization_state_iherb.json
+            <span class="vl">utilization_state_acme.json</span>    <span class="cm"># ← add this</span></pre>
+        </div>
+      </div>
+
+      <!-- Step 5 -->
+      <div class="step">
+        <div class="step-header" onclick="toggleStep(this)">
+          <div class="step-num">5</div>
+          <div class="step-title-wrap">
+            <div class="step-title">Add the workflow step for the new client</div>
+            <div class="step-subtitle">Runs utilization_tracker.py with your client's config</div>
+          </div>
+          <div class="step-chevron">▼</div>
+        </div>
+        <div class="step-body">
+          <p>Add a new step in <code>daily-utilization.yml</code>, before the "Save utilization state" step:</p>
+          <pre>      - name: Run utilization tracker (Acme)
+        if: github.event_name == 'schedule' || inputs.client == 'all' || inputs.client == '<span class="vl">acme</span>'
+        env:
+          ACME_API_KEY: $&#123;&#123; secrets.<span class="sc">ACME_API_KEY</span> &#125;&#125;
+          <span class="cm"># ACME_SUBDOMAIN: $&#123;&#123; secrets.ACME_SUBDOMAIN &#125;&#125;  ← add if using subdomain_env</span>
+          SLACK_BOT_TOKEN: $&#123;&#123; secrets.SLACK_BOT_TOKEN &#125;&#125;
+          SLACK_CHANNEL_ID: $&#123;&#123; secrets.<span class="sc">ACME_UTILIZATION_SLACK_CHANNEL_ID</span> &#125;&#125;
+        run: python utilization_tracker.py clients/<span class="vl">acme</span>.yml</pre>
+        </div>
+      </div>
+
+      <!-- Step 6 -->
+      <div class="step">
+        <div class="step-header" onclick="toggleStep(this)">
+          <div class="step-num">6</div>
+          <div class="step-title-wrap">
+            <div class="step-title">Add the client to the workflow dropdown</div>
+            <div class="step-subtitle">Enables manual triggering for a single client</div>
+          </div>
+          <div class="step-chevron">▼</div>
+        </div>
+        <div class="step-body">
+          <p>At the top of <code>daily-utilization.yml</code>, add your client key to the dropdown options:</p>
+          <pre>        options:
+          - all
+          - checkr
+          - omio
+          - iherb
+          <span class="vl">- acme</span>    <span class="cm"># ← add this</span></pre>
+        </div>
+      </div>
+
+      <!-- Step 7 -->
+      <div class="step">
+        <div class="step-header" onclick="toggleStep(this)">
+          <div class="step-num">7</div>
+          <div class="step-title-wrap">
+            <div class="step-title">Test with a manual workflow run</div>
+            <div class="step-subtitle">GitHub Actions → Daily Utilization Report → Run workflow</div>
+          </div>
+          <div class="step-chevron">▼</div>
+        </div>
+        <div class="step-body">
+          <ol>
+            <li>Go to <strong>Actions → Daily Utilization Report → Run workflow</strong></li>
+            <li>Select your client from the dropdown</li>
+            <li>Click <strong>Run workflow</strong></li>
+            <li>The run may take <strong>a few minutes</strong> — it fetches all conversations from the contract start date in 30-day chunks</li>
+            <li>Check the Slack channel for the utilization report</li>
+          </ol>
+          <div class="callout warn">
+            <span class="callout-icon">⚠️</span>
+            <div>If you see <code>WARNING: &lt;PREFIX&gt;_API_KEY not set, skipping</code> — verify that the <code>secrets_prefix</code> in your YAML exactly matches the secret name prefix in GitHub (case-sensitive).</div>
+          </div>
+          <div class="callout tip">
+            <span class="callout-icon">💡</span>
+            <div>A long run time is normal for large contracts or long date ranges. The script paginates through up to 1,000 conversations per API request.</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+</main>
+
+<script>
+  function showTab(id, el) {
+    document.querySelectorAll('section').forEach(s => s.classList.remove('active'));
+    document.querySelectorAll('nav a').forEach(a => a.classList.remove('active'));
+    document.getElementById('tab-' + id).classList.add('active');
+    el.classList.add('active');
+    return false;
+  }
+
+  function toggleStep(header) {
+    const step = header.closest('.step');
+    step.classList.toggle('open');
+  }
+</script>
+
+</body>
+</html>
